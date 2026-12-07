@@ -14,6 +14,7 @@ import {
 test.describe('Pedidos - /orders', () => {
   test('deve listar os pedidos do usuário autenticado', async ({
     customer,
+    createCustomer,
   }) => {
     await addItem(customer.api, 1, 1);
     const first = await placeOrder(customer.api);
@@ -33,6 +34,15 @@ test.describe('Pedidos - /orders', () => {
     expect(body.orders.every((order) => order.userId === customer.user.id)).toBe(
       true
     );
+
+    const otherCustomer = await createCustomer();
+    const otherOrders = await otherCustomer.api.listOrders();
+    const otherBody = expectSchema(
+      otherOrders.body,
+      orderListSchema,
+      'orders de outro usuário'
+    );
+    expect(otherBody.orders).toEqual([]);
   });
 
   test('deve consultar um pedido pelo id', async ({ customer }) => {
@@ -157,9 +167,24 @@ test.describe('Pedidos - /orders', () => {
     expect(currentOrder.status).toBe('confirmed');
   });
 
-  test('deve exigir autenticação', async ({ checkoutApi }) => {
-    const response = await checkoutApi.listOrders();
+  test('deve exigir autenticação em todos os endpoints de pedidos', async ({
+    checkoutApi,
+  }) => {
+    const responses = [
+      await checkoutApi.listOrders(),
+      await checkoutApi.getOrder(1),
+      await checkoutApi.cancelOrder(1),
+    ];
 
-    expect(response.status).toBe(401);
+    for (const response of responses) {
+      expect(response.status).toBe(401);
+
+      const error = expectSchema(
+        response.body,
+        errorResponseSchema,
+        'pedidos sem autenticação'
+      );
+      expect(error.error.code).toBe('unauthorized');
+    }
   });
 });

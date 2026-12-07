@@ -62,6 +62,18 @@ test.describe('Checkout - /checkout', () => {
     expect(order.paymentMethod).toBe('pix');
   });
 
+  for (const paymentMethod of ['pix', 'credit_card', 'boleto'] as const) {
+    test(`deve aceitar a forma de pagamento ${paymentMethod}`, async ({
+      customer,
+    }) => {
+      await addItem(customer.api, 1, 1);
+
+      const order = await placeOrder(customer.api, { paymentMethod });
+
+      expect(order.paymentMethod).toBe(paymentMethod);
+    });
+  }
+
   test('deve aplicar cupom de 20% quando o valor mínimo é atingido', async ({
     customer,
   }) => {
@@ -96,6 +108,18 @@ test.describe('Checkout - /checkout', () => {
     });
   });
 
+  test('deve normalizar o código do cupom', async ({ customer }) => {
+    await addItem(customer.api, 1, 1);
+
+    const order = await placeOrder(customer.api, {
+      couponCode: '  welcome10  ',
+    });
+
+    expect(order.couponCode).toBe('WELCOME10');
+    expect(order.discountInCents).toBe(1990);
+    expect(order.totalInCents).toBe(17910);
+  });
+
   test('não deve finalizar compra com carrinho vazio', async ({
     customer,
   }) => {
@@ -124,6 +148,49 @@ test.describe('Checkout - /checkout', () => {
       'cupom inexistente'
     );
     expect(error.error.code).toBe('invalid_coupon');
+
+    expect((await getProduct(customer.api, 1)).stock).toBe(10);
+    const cart = await customer.api.getCart();
+    expect(cart.body).toMatchObject({
+      items: [{ productId: 1, quantity: 1 }],
+    });
+
+    const orders = await customer.api.listOrders();
+    const body = expectSchema(
+      orders.body,
+      orderListSchema,
+      'pedidos após cupom inválido'
+    );
+    expect(body.orders).toEqual([]);
+  });
+
+  test('deve tratar cupom em branco como ausência e rejeitar tipo inválido', async ({
+    customer,
+  }) => {
+    await addItem(customer.api, 1, 1);
+
+    const blankCoupon = await customer.api.checkout({ couponCode: '   ' });
+
+    expect(blankCoupon.status).toBe(201);
+    expect(blankCoupon.body).toMatchObject({
+      discountInCents: 0,
+      totalInCents: 19900,
+    });
+
+    await addItem(customer.api, 1, 1);
+
+    const invalidType = await customer.api.checkout({
+      couponCode: 123 as never,
+    });
+
+    expect(invalidType.status).toBe(400);
+
+    const error = expectSchema(
+      invalidType.body,
+      errorResponseSchema,
+      'cupom com tipo inválido'
+    );
+    expect(error.error.code).toBe('validation_error');
   });
 
   test('não deve aceitar forma de pagamento inválida', async ({
@@ -145,6 +212,12 @@ test.describe('Checkout - /checkout', () => {
     expect(error.error.code).toBe('invalid_payment_method');
     expect(error.error.details).toMatchObject({
       allowed: ['pix', 'credit_card', 'boleto'],
+    });
+
+    expect((await getProduct(customer.api, 1)).stock).toBe(10);
+    const cart = await customer.api.getCart();
+    expect(cart.body).toMatchObject({
+      items: [{ productId: 1, quantity: 1 }],
     });
   });
 
@@ -242,6 +315,26 @@ test.describe('Checkout - /checkout', () => {
       'reuso de idempotency key'
     );
     expect(error.error.code).toBe('idempotency_key_reuse');
+  });
+
+  test('deve rejeitar Idempotency-Key com mais de 100 caracteres', async ({
+    customer,
+  }) => {
+    await addItem(customer.api, 1, 1);
+
+    const response = await customer.api.checkout(
+      {},
+      { idempotencyKey: 'x'.repeat(101) }
+    );
+
+    expect(response.status).toBe(400);
+
+    const error = expectSchema(
+      response.body,
+      errorResponseSchema,
+      'idempotency key longa'
+    );
+    expect(error.error.code).toBe('invalid_idempotency_key');
   });
 
   test('deve exigir autenticação', async ({ checkoutApi }) => {

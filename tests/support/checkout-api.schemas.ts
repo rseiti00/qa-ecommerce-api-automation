@@ -16,6 +16,12 @@ export const errorResponseSchema = z.object({
   }),
 });
 
+export const healthResponseSchema = z.object({
+  status: z.literal('ok'),
+  service: z.string().min(1),
+  timestamp: z.string().min(1),
+});
+
 export const publicUserSchema = z.object({
   id: z.number().int().positive(),
   username: z.string().min(1),

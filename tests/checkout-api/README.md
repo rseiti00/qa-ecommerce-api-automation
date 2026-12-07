@@ -26,12 +26,12 @@ npx playwright test --project=checkout-api --ui
 
 | Arquivo                     | Cobertura                                                        |
 | --------------------------- | ---------------------------------------------------------------- |
+| `health.spec.ts`            | Disponibilidade do serviço e contrato do health check            |
 | `auth.spec.ts`              | Registro, login, `/auth/me`, logout, token inválido e validações  |
 | `products.spec.ts`          | Listagem, paginação, busca, categoria, contrato e erros           |
 | `cart.spec.ts`              | Inclusão, atualização, remoção, estoque e isolamento              |
 | `checkout.spec.ts`          | Cupons, desconto, estoque, idempotência e validações              |
 | `orders.spec.ts`            | Listagem, consulta, isolamento, cancelamento e estoque            |
-| `store.spec.ts`             | Fluxo da loja ponta a ponta em um único arquivo, sem fixtures     |
 
 Os arquivos de apoio ficam em [`tests/support`](../support):
 
@@ -45,7 +45,7 @@ Os arquivos de apoio ficam em [`tests/support`](../support):
 
 O serviço guarda tudo em memória e é compartilhado pelos testes. Para manter a suíte determinística:
 
-1. Os testes chamam `POST /__test__/reset` antes de cada caso (pela fixture automática `resetCheckoutData` ou pelo `beforeEach`).
+1. Os testes chamam `POST /__test__/reset` antes de cada caso pela fixture automática `resetCheckoutData`.
 2. A fixture `createCustomer` registra um usuário único (`qa-<uuid>`) e devolve um client autenticado.
 3. O projeto `checkout-api` roda com `workers: 1`, evitando que testes concorrentes alterem o mesmo estoque, carrinho ou lista de pedidos.
 

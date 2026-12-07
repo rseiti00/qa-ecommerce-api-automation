@@ -42,6 +42,75 @@ test.describe('Autenticação - /auth', () => {
     expect(auth.user).not.toHaveProperty('passwordHash');
   });
 
+  test('deve normalizar espaços e caixa do username no login', async ({
+    checkoutApi,
+  }) => {
+    const response = await checkoutApi.login({
+      username: '  QA  ',
+      password: 'qa123456',
+    });
+
+    expect(response.status, 'login normalizado').toBe(200);
+
+    const auth = expectSchema(
+      response.body,
+      authResponseSchema,
+      'login normalizado'
+    );
+    expect(auth.user).toMatchObject({ id: 1, username: 'qa' });
+  });
+
+  test('deve responder igual para senha errada e usuário desconhecido', async ({
+    checkoutApi,
+  }) => {
+    const wrongPassword = await checkoutApi.login({
+      username: 'qa',
+      password: 'senha-errada',
+    });
+    const unknownUser = await checkoutApi.login({
+      username: 'usuario-inexistente',
+      password: 'senha-errada',
+    });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownUser.status).toBe(401);
+
+    const first = expectSchema(
+      wrongPassword.body,
+      errorResponseSchema,
+      'senha errada'
+    );
+    const second = expectSchema(
+      unknownUser.body,
+      errorResponseSchema,
+      'usuário desconhecido'
+    );
+
+    expect(second.error.code).toBe(first.error.code);
+    expect(second.error.message).toBe(first.error.message);
+  });
+
+  test('deve validar campos e tipos do login', async ({ checkoutApi }) => {
+    const payloads = [
+      { password: 'qa123456' },
+      { username: 'qa' },
+      { username: 1, password: 'qa123456' },
+    ];
+
+    for (const payload of payloads) {
+      const response = await checkoutApi.login(payload as never);
+
+      expect(response.status, `login ${JSON.stringify(payload)}`).toBe(400);
+
+      const error = expectSchema(
+        response.body,
+        errorResponseSchema,
+        'login payload inválido'
+      );
+      expect(error.error.code).toBe('validation_error');
+    }
+  });
+
   test('deve rejeitar credenciais inválidas com 401', async ({
     checkoutApi,
   }) => {
@@ -96,6 +165,25 @@ test.describe('Autenticação - /auth', () => {
 
     const me = await checkoutApi.me({ token: auth.token });
     expect(me.status).toBe(200);
+  });
+
+  test('deve normalizar o username para minúsculas no registro', async ({
+    checkoutApi,
+  }) => {
+    const response = await checkoutApi.register({
+      username: 'Cliente.Novo',
+      password: 'senha123',
+      name: 'Cliente Novo',
+    });
+
+    expect(response.status, 'POST /auth/register').toBe(201);
+
+    const auth = expectSchema(
+      response.body,
+      authResponseSchema,
+      'register normalizado'
+    );
+    expect(auth.user.username).toBe('cliente.novo');
   });
 
   test('não deve permitir username duplicado', async ({

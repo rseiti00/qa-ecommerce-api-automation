@@ -58,6 +58,20 @@ test.describe('Carrinho - /cart', () => {
     expect(cart.subtotalInCents).toBe(59700);
   });
 
+  test('deve calcular subtotal e total de unidades com vários itens', async ({
+    customer,
+  }) => {
+    await addItem(customer.api, 1, 1);
+    await addItem(customer.api, 2, 2);
+
+    const response = await customer.api.getCart();
+    const cart = expectSchema(response.body, cartSchema, 'carrinho com dois itens');
+
+    expect(cart.totalItems).toBe(3);
+    expect(cart.subtotalInCents).toBe(37700);
+    expect(cart.items.map((item) => item.productId)).toEqual([1, 2]);
+  });
+
   test('deve atualizar a quantidade de um item', async ({ customer }) => {
     await addItem(customer.api, 1, 1);
 
@@ -193,6 +207,35 @@ test.describe('Carrinho - /cart', () => {
     });
   }
 
+  test('deve rejeitar payload sem quantidade ou com tipo inválido', async ({
+    customer,
+  }) => {
+    const payloads = [
+      { productId: 1 },
+      { productId: '1', quantity: 1 },
+    ];
+
+    for (const payload of payloads) {
+      const response = await customer.api.addItem(payload as never);
+
+      expect(
+        response.status,
+        `add ${JSON.stringify(payload)}`
+      ).toBe(400);
+
+      const error = expectSchema(
+        response.body,
+        errorResponseSchema,
+        'payload inválido no carrinho'
+      );
+      expect(error.error.code).toBe('validation_error');
+    }
+
+    const cart = await customer.api.getCart();
+    const body = expectSchema(cart.body, cartSchema, 'carrinho após payloads inválidos');
+    expect(body.items).toEqual([]);
+  });
+
   test('não deve atualizar item que não está no carrinho', async ({
     customer,
   }) => {
@@ -245,12 +288,26 @@ test.describe('Carrinho - /cart', () => {
     expect(body.items).toEqual([]);
   });
 
-  test('deve exigir autenticação', async ({ checkoutApi }) => {
-    const response = await checkoutApi.addItem({
-      productId: 1,
-      quantity: 1,
-    });
+  test('deve exigir autenticação em todos os endpoints do carrinho', async ({
+    checkoutApi,
+  }) => {
+    const responses = [
+      await checkoutApi.getCart(),
+      await checkoutApi.addItem({ productId: 1, quantity: 1 }),
+      await checkoutApi.updateItem(1, { quantity: 1 }),
+      await checkoutApi.removeItem(1),
+      await checkoutApi.clearCart(),
+    ];
 
-    expect(response.status).toBe(401);
+    for (const response of responses) {
+      expect(response.status).toBe(401);
+
+      const error = expectSchema(
+        response.body,
+        errorResponseSchema,
+        'carrinho sem autenticação'
+      );
+      expect(error.error.code).toBe('unauthorized');
+    }
   });
 });

@@ -98,6 +98,29 @@ test.describe('Catálogo - /products', () => {
     expect(body.products).toEqual([]);
   });
 
+  test('deve combinar busca e categoria ignorando caixa e espaços', async ({
+    checkoutApi,
+  }) => {
+    const response = await checkoutApi.listProducts({
+      search: '  MOUSE ',
+      category: 'PERIFERICOS',
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = expectSchema(
+      response.body,
+      productListSchema,
+      'products busca e categoria'
+    );
+
+    expect(body.total).toBe(1);
+    expect(body.products[0]).toMatchObject({
+      id: 2,
+      title: 'Mouse Sem Fio',
+    });
+  });
+
   test('deve consultar um produto pelo id', async ({ checkoutApi }) => {
     const response = await checkoutApi.getProduct(1);
 

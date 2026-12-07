@@ -163,6 +163,7 @@ qa-ecommerce-api-automation/
 │   │   ├── products.spec.ts
 │   │   └── carts.spec.ts
 │   ├── checkout-api/
+│   │   ├── health.spec.ts
 │   │   ├── auth.spec.ts
 │   │   ├── products.spec.ts
 │   │   ├── cart.spec.ts
