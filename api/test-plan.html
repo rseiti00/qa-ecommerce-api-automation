@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plano de testes da Checkout API local para o fluxo de compra da loja.">
+  <title>Plano de testes | Checkout API da loja</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #526078;
+      --line: #d7deea;
+      --surface: #ffffff;
+      --background: #f3f6fb;
+      --brand: #234e91;
+      --brand-soft: #e8f0fc;
+      --high: #a32020;
+      --medium: #865800;
+      --low: #245d39;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font: 15px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+
+    main {
+      width: min(1120px, calc(100% - 32px));
+      margin: 32px auto;
+    }
+
+    header, section, .callout {
+      margin-bottom: 20px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 3px 14px rgb(23 32 51 / 5%);
+    }
+
+    header {
+      border-top: 5px solid var(--brand);
+      padding: 30px;
+    }
+
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    h2 { margin: 0 0 16px; font-size: 1.4rem; }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+    p { margin: 8px 0; }
+    a { color: var(--brand); }
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #eef2f8;
+      font: 0.92em Consolas, monospace;
+    }
+
+    .subtitle, .muted { color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .chip {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 0.88rem;
+      font-weight: 650;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .metric strong { display: block; font-size: 1.08rem; }
+    .metric span { color: var(--muted); font-size: 0.9rem; }
+
+    .callout {
+      border-left: 5px solid var(--medium);
+      background: #fffaf0;
+    }
+
+    .callout.important {
+      border-left-color: var(--high);
+      background: #fff5f5;
+    }
+
+    nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 4px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #edf2f9; }
+    tbody tr:nth-child(even) { background: #fafbfd; }
+    td:first-child { white-space: nowrap; font-weight: 700; }
+
+    .priority {
+      display: inline-block;
+      min-width: 42px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 750;
+    }
+    .p0 { color: var(--high); background: #fde8e8; }
+    .p1 { color: var(--medium); background: #fff0cf; }
+    .p2 { color: var(--low); background: #e3f3e8; }
+
+    .flow {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f3f6fb;
+      font-family: Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .small { font-size: 0.9rem; }
+    footer { padding: 8px 4px 24px; color: var(--muted); }
+
+    @media (max-width: 760px) {
+      main { width: min(100% - 20px, 1120px); margin: 10px auto; }
+      header, section, .callout { padding: 16px; }
+      table { display: block; overflow-x: auto; }
+      td:first-child { white-space: normal; }
+    }
+
+    @media print {
+      body { background: white; font-size: 10pt; }
+      main { width: 100%; margin: 0; }
+      header, section, .callout { box-shadow: none; break-inside: avoid; }
+      nav { display: none; }
+      h2, h3 { break-after: avoid; }
+      table { font-size: 8.5pt; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="muted">QA · Plano de testes de API</p>
+    <h1>Fluxo de compra da loja</h1>
+    <p class="subtitle">Autenticação, catálogo, carrinho, checkout, cupons, estoque e pedidos</p>
+    <div class="chips">
+      <span class="chip">Checkout API local</span>
+      <span class="chip">Plano baseado no código atual</span>
+      <span class="chip">Não é relatório de execução</span>
+    </div>
+    <div class="grid">
+      <div class="metric"><strong>Ambiente</strong><span>http://localhost:3000</span></div>
+      <div class="metric"><strong>Saúde verificada</strong><span>GET /health respondeu status=ok em 07/12/2026</span></div>
+      <div class="metric"><strong>Escopo</strong><span>5 áreas funcionais · 46 cenários planejados</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>Objetivo e abordagem</h2>
+    <p>Validar o percurso de compra desde o login até a criação e consulta do pedido, incluindo alterações no carrinho, aplicação de cupom no checkout e efeitos colaterais em estoque e estado do usuário. Cada cenário deve verificar tanto a resposta HTTP/JSON quanto o estado subsequente do carrinho, pedido e estoque quando aplicável.</p>
+    <p>O plano foi elaborado a partir das rotas e regras presentes em <code>api/src</code>. A verificação de saúde confirma que a API está acessível; os demais cenários abaixo são casos planejados e <strong>não foram executados</strong>.</p>
+    <div class="flow">GET /health → POST /auth/login → GET /products → POST/PATCH/DELETE /cart → POST /checkout → GET /orders → POST /orders/:id/cancel (opcional)</div>
+  </section>
+
+  <section>
+    <h2>Ambiente, dados e preparação</h2>
+    <ul>
+      <li>Base URL padrão: <code>http://localhost:3000</code>; health check: <code>GET /health</code>.</li>
+      <li>Usuários seed: <code>qa / qa123456</code> e <code>qa2 / qa123456</code>.</li>
+      <li>Dinheiro é representado em centavos inteiros e a moeda esperada é <code>BRL</code>.</li>
+      <li>A API mantém estado em memória; reiniciar o serviço restaura os dados seed e invalida tokens.</li>
+    </ul>
+    <table>
+      <thead><tr><th>Produto seed</th><th>ID</th><th>Preço</th><th>Estoque inicial</th></tr></thead>
+      <tbody>
+        <tr><td>Teclado Mecânico</td><td>1</td><td>R$ 199,00 (19.900 centavos)</td><td>10</td></tr>
+        <tr><td>Mouse Sem Fio</td><td>2</td><td>R$ 89,00 (8.900 centavos)</td><td>5</td></tr>
+        <tr><td>Hub USB-C</td><td>3</td><td>R$ 149,00 (14.900 centavos)</td><td>0</td></tr>
+        <tr><td>Monitor 27 polegadas</td><td>4</td><td>R$ 1.299,00 (129.900 centavos)</td><td>3</td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>Cupom seed</th><th>Desconto</th><th>Subtotal mínimo</th></tr></thead>
+      <tbody>
+        <tr><td><code>WELCOME10</code></td><td>10%</td><td>R$ 0,00</td></tr>
+        <tr><td><code>SAVE20</code></td><td>20%</td><td>R$ 500,00 (50.000 centavos)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="callout important">
+    <strong>Isolamento obrigatório:</strong> o armazenamento é global e em memória para o processo da API. O Playwright está configurado com <code>fullyParallel: true</code>; resetar o estado entre testes enquanto eles rodam em paralelo pode alterar os dados de outro teste. Execute o projeto <code>checkout-api</code> com um worker/serializado ou forneça uma instância isolada por worker. O endpoint <code>POST /__test__/reset</code> altera os dados do processo; use-o somente em ambiente local de QA isolado. Se <code>TEST_RESET_TOKEN</code> estiver configurado, envie-o em <code>x-test-reset-token</code>. Nenhum reset foi executado para este relatório.
+  </div>
+
+  <section>
+    <h2>Limites e critérios transversais</h2>
+    <ul>
+      <li>O cupom não é aplicado por uma rota própria do carrinho: o código é enviado em <code>POST /checkout</code>. Portanto, este plano valida a aplicação do desconto na finalização, não uma prévia de desconto no carrinho.</li>
+      <li>Pagamento é apenas uma opção registrada no pedido (<code>pix</code>, <code>credit_card</code>, <code>boleto</code>); não há captura ou integração de pagamento real.</li>
+      <li>Erros devem usar o envelope <code>{ "error": { "code", "message", "details?" } }</code>. Nos casos negativos, conferir também que não houve alteração indevida de carrinho, pedido ou estoque.</li>
+      <li>O seed não permite formar exatamente R$ 500,00: testar abaixo (R$ 487,00: 2 teclados + 1 mouse) e acima (R$ 597,00: 3 teclados). Para testar o limite exato, é necessário adicionar dados de teste que totalizem 50.000 centavos.</li>
+      <li>Os preços seed são múltiplos de R$ 1,00; adicionar um preço de teste com centavos não redondos para exercitar especificamente o arredondamento de percentuais.</li>
+    </ul>
+  </section>
+
+  <section id="execucao">
+    <h2>1. Disponibilidade e preparação</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>RUN-01 <span class="priority p0">P0</span></td><td>Enviar <code>GET /health</code>.</td><td>HTTP 200; JSON indica <code>status: "ok"</code> e <code>service: "checkout-api"</code>.</td></tr>
+        <tr><td>RUN-02 <span class="priority p1">P1</span></td><td>Em ambiente de teste isolado, enviar <code>POST /__test__/reset</code>; repetir sem o token correto quando <code>TEST_RESET_TOKEN</code> estiver configurado; conferir os dados após reset.</td><td>Reset permitido retorna 204 e restaura os dois usuários, quatro produtos, dois cupons, carrinhos/pedidos/tokens vazios. Token incorreto retorna 403 <code>invalid_reset_token</code>. Em produção sem <code>ALLOW_TEST_RESET=true</code>, reset retorna 403 <code>test_reset_disabled</code>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="auth">
+    <h2>2. Autenticação e sessão</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>AUTH-01 <span class="priority p0">P0</span></td><td>Login válido em <code>POST /auth/login</code> com <code>qa / qa123456</code>.</td><td>HTTP 200; retorna token e usuário público correto; não expõe hash/senha.</td></tr>
+        <tr><td>AUTH-02 <span class="priority p1">P1</span></td><td>Repetir login com username contendo espaços e letras maiúsculas.</td><td>Username é aparado e normalizado para minúsculas; autentica o mesmo usuário.</td></tr>
+        <tr><td>AUTH-03 <span class="priority p0">P0</span></td><td>Enviar senha incorreta e, separadamente, username inexistente.</td><td>Ambos retornam 401 <code>invalid_credentials</code> com mensagem genérica; não revelam se a conta existe.</td></tr>
+        <tr><td>AUTH-04 <span class="priority p1">P1</span></td><td>Omitir username/password, enviar string vazia ou tipo diferente de string.</td><td>HTTP 400 <code>validation_error</code>; resposta identifica o campo inválido quando aplicável.</td></tr>
+        <tr><td>AUTH-05 <span class="priority p0">P0</span></td><td>Com token válido, chamar <code>GET /auth/me</code>; depois repetir sem header, com scheme diferente de Bearer, Bearer vazio e token inválido.</td><td>Token válido retorna o usuário autenticado. Casos inválidos retornam 401 <code>unauthorized</code>.</td></tr>
+        <tr><td>AUTH-06 <span class="priority p1">P1</span></td><td>Executar <code>POST /auth/logout</code> autenticado e reutilizar o mesmo token em <code>/auth/me</code>.</td><td>Logout retorna 204; token revogado passa a retornar 401.</td></tr>
+        <tr><td>AUTH-07 <span class="priority p2">P2</span></td><td>Validar <code>POST /auth/register</code>: cadastro válido, username duplicado e limites de username/senha/nome.</td><td>Cadastro válido retorna 201 com token; username duplicado retorna 409 <code>username_taken</code>; campos fora das regras retornam 400 com o código correspondente.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="catalogo">
+    <h2>3. Catálogo usado para compor o carrinho</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>CAT-01 <span class="priority p0">P0</span></td><td>Consultar <code>GET /products</code> sem filtros.</td><td>Lista ordenada por ID, com total, skip e limit; seed contém quatro produtos, preços inteiros em centavos e estoques corretos.</td></tr>
+        <tr><td>CAT-02 <span class="priority p1">P1</span></td><td>Combinar <code>search</code> e <code>category</code>, incluindo variação de caixa e espaços.</td><td>Filtros são case-insensitive e retornam somente produtos que correspondem aos critérios.</td></tr>
+        <tr><td>CAT-03 <span class="priority p1">P1</span></td><td>Testar paginação com limites válidos (1 e 100), skip 0 e 10000; testar valores não inteiros, negativos e fora do intervalo.</td><td>Valores válidos paginam corretamente. Inválidos retornam 400 <code>validation_error</code>.</td></tr>
+        <tr><td>CAT-04 <span class="priority p1">P1</span></td><td>Consultar produto existente e ID inexistente em <code>GET /products/:id</code>.</td><td>Produto existente retorna o contrato esperado; inexistente retorna 404 <code>product_not_found</code>; ID malformado retorna 400.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="carrinho">
+    <h2>4. Carrinho e alterações de itens</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>CART-01 <span class="priority p0">P0</span></td><td>Com usuário autenticado e carrinho vazio, chamar <code>GET /cart</code>.</td><td>Retorna userId correto, items vazio, totalItems e subtotalInCents iguais a 0 e currency <code>BRL</code>.</td></tr>
+        <tr><td>CART-02 <span class="priority p0">P0</span></td><td>Adicionar 2 unidades do produto 1 e depois adicionar mais 1 via <code>POST /cart/items</code>.</td><td>Ambas as operações retornam 201; quantidade acumula para 3; total do item é 59.700 centavos e o subtotal é recalculado.</td></tr>
+        <tr><td>CART-03 <span class="priority p0">P0</span></td><td>Adicionar 1 teclado e 2 mouses; consultar carrinho.</td><td>Dois itens com preço unitário correto; totalItems = 3; subtotal = 37.700 centavos; ordenação por productId.</td></tr>
+        <tr><td>CART-04 <span class="priority p1">P1</span></td><td>Enviar productId/quantity ausentes, zero, negativos, decimais, strings ou outros tipos inválidos em <code>POST /cart/items</code>.</td><td>HTTP 400 <code>validation_error</code>; carrinho permanece sem alteração.</td></tr>
+        <tr><td>CART-05 <span class="priority p1">P1</span></td><td>Adicionar um productId positivo que não existe.</td><td>HTTP 404 <code>product_not_found</code>; nenhum item é inserido.</td></tr>
+        <tr><td>CART-06 <span class="priority p0">P0</span></td><td>Adicionar 5 mouses (estoque 5); tentar adicionar mais 1. Em cenário isolado, tentar também adicionar o Hub USB-C (estoque 0).</td><td>Quantidade exatamente igual ao estoque é aceita. Excesso e produto sem estoque retornam 409 <code>insufficient_stock</code>, com details coerentes; estado anterior do carrinho é preservado.</td></tr>
+        <tr><td>CART-07 <span class="priority p0">P0</span></td><td>Com item existente, alterar quantidade por <code>PATCH /cart/items/:productId</code> para uma quantidade positiva dentro do estoque.</td><td>HTTP 200; quantidade, total do item e subtotal refletem a nova quantidade.</td></tr>
+        <tr><td>CART-08 <span class="priority p0">P0</span></td><td>Alterar quantidade do item para 0 via PATCH.</td><td>HTTP 200 e item removido; totais atualizados (zero se não houver outros itens).</td></tr>
+        <tr><td>CART-09 <span class="priority p1">P1</span></td><td>Tentar PATCH com quantidade negativa/decimal/string, ID inválido, item ausente ou quantidade maior que o estoque.</td><td>Erros 400, 404 <code>cart_item_not_found</code> ou 409 <code>insufficient_stock</code>, conforme o caso; carrinho não sofre mutação parcial.</td></tr>
+        <tr><td>CART-10 <span class="priority p1">P1</span></td><td>Remover item existente com <code>DELETE /cart/items/:productId</code>; repetir para item ausente; testar ID malformado.</td><td>Remoção retorna 204; item ausente retorna 404 <code>cart_item_not_found</code>; ID malformado retorna 400.</td></tr>
+        <tr><td>CART-11 <span class="priority p1">P1</span></td><td>Limpar carrinho com <code>DELETE /cart</code> e repetir a chamada.</td><td>Ambas retornam 204; GET subsequente confirma carrinho vazio, sem alterar estoque.</td></tr>
+        <tr><td>CART-12 <span class="priority p0">P0</span></td><td>Chamar GET/POST/PATCH/DELETE do carrinho sem token e com token inválido.</td><td>Todas as rotas protegidas retornam 401 <code>unauthorized</code>.</td></tr>
+        <tr><td>CART-13 <span class="priority p1">P1</span></td><td>Usuário A adiciona itens; usuário B consulta, altera e remove o próprio carrinho.</td><td>Carrinhos são isolados por usuário; B não vê nem altera dados de A.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="checkout">
+    <h2>5. Checkout e cupons</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>CHK-01 <span class="priority p0">P0</span></td><td>Executar <code>POST /checkout</code> com carrinho vazio.</td><td>HTTP 400 <code>empty_cart</code>; nenhum pedido criado e estoque inalterado.</td></tr>
+        <tr><td>CHK-02 <span class="priority p0">P0</span></td><td>Adicionar 1 teclado e finalizar sem corpo ou sem paymentMethod.</td><td>HTTP 201; pedido confirmed; subtotal 19.900, desconto 0, total 19.900 centavos, currency BRL e pagamento padrão pix. Estoque diminui em 1 e carrinho é limpo.</td></tr>
+        <tr><td>CHK-03 <span class="priority p1">P1</span></td><td>Repetir compra com cada método aceito: pix, credit_card e boleto.</td><td>Checkout retorna 201 e salva exatamente o método escolhido.</td></tr>
+        <tr><td>CHK-04 <span class="priority p1">P1</span></td><td>Enviar paymentMethod desconhecido ou valor de tipo inválido.</td><td>HTTP 400 <code>invalid_payment_method</code> ou <code>validation_error</code>; carrinho, pedidos e estoque permanecem inalterados.</td></tr>
+        <tr><td>CHK-05 <span class="priority p0">P0</span></td><td>Enviar cupom inexistente em <code>couponCode</code>.</td><td>HTTP 400 <code>invalid_coupon</code>; nenhum pedido/baixa de estoque; carrinho permanece disponível para correção.</td></tr>
+        <tr><td>CHK-06 <span class="priority p0">P0</span></td><td>Com 1 teclado (19.900 centavos), finalizar com <code>WELCOME10</code>; repetir com letras minúsculas e espaços externos.</td><td>Código é aparado e normalizado. Desconto = 1.990 centavos (10%); total = 17.910; pedido guarda couponCode e valores em inteiros.</td></tr>
+        <tr><td>CHK-07 <span class="priority p0">P0</span></td><td>Com 2 teclados + 1 mouse (subtotal 48.700), aplicar <code>SAVE20</code>.</td><td>HTTP 400 <code>coupon_minimum_not_met</code>, com mínimo de 50.000 centavos; pedido não é criado, estoque não muda e carrinho não é limpo.</td></tr>
+        <tr><td>CHK-08 <span class="priority p0">P0</span></td><td>Com 3 teclados (subtotal 59.700), aplicar <code>SAVE20</code>.</td><td>HTTP 201; desconto 11.940 centavos (20%); total 47.760; pedido registra o cupom e o carrinho é limpo.</td></tr>
+        <tr><td>CHK-09 <span class="priority p1">P1</span></td><td>Enviar couponCode como string vazia/espaços, null ou tipo não textual; comparar com checkout sem cupom.</td><td>Vazio/espaços é tratado como ausência; null é opcional; tipo inválido retorna 400 <code>validation_error</code>. Sem cupom, desconto é zero e total = subtotal.</td></tr>
+        <tr><td>CHK-10 <span class="priority p0">P0</span></td><td>Forçar insuficiência de estoque após o item já estar no carrinho: dois usuários adicionam 5 mouses cada; o primeiro finaliza antes do segundo.</td><td>Segundo checkout retorna 409 <code>insufficient_stock</code> com produto/quantidades; não cria pedido nem decrementa estoque; carrinho do segundo usuário é preservado.</td></tr>
+        <tr><td>CHK-11 <span class="priority p0">P0</span></td><td>Finalizar com Idempotency-Key e repetir a mesma requisição/chave após a resposta original.</td><td>Primeira chamada retorna 201; replay retorna 200, header <code>Idempotent-Replayed: true</code> e mesmo pedido; estoque é decrementado uma única vez e existe um único pedido.</td></tr>
+        <tr><td>CHK-12 <span class="priority p1">P1</span></td><td>Após sucesso com uma chave, preencher novo carrinho com payload diferente e reutilizar a mesma chave.</td><td>HTTP 409 <code>idempotency_key_reuse</code>; não cria segundo pedido nem consome o novo carrinho.</td></tr>
+        <tr><td>CHK-13 <span class="priority p1">P1</span></td><td>Enviar Idempotency-Key com mais de 100 caracteres e testar chave com espaços externos.</td><td>Mais de 100 retorna 400 <code>invalid_idempotency_key</code>; valor válido é aparado e processado conforme a regra de idempotência.</td></tr>
+        <tr><td>CHK-14 <span class="priority p0">P0</span></td><td>Após erro de cupom/pagamento/estoque, consultar carrinho, pedidos e produto.</td><td>Falhas não deixam pedido parcial, não esvaziam o carrinho e não alteram estoque; resposta traz o código de erro previsto.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="pedidos">
+    <h2>6. Consulta e cancelamento de pedidos</h2>
+    <table>
+      <thead><tr><th>ID / prioridade</th><th>Cenário e execução</th><th>Resultado esperado</th></tr></thead>
+      <tbody>
+        <tr><td>ORD-01 <span class="priority p0">P0</span></td><td>Consultar <code>GET /orders</code> após uma ou mais compras.</td><td>Retorna apenas pedidos do usuário autenticado, ordenados do ID mais recente para o mais antigo.</td></tr>
+        <tr><td>ORD-02 <span class="priority p1">P1</span></td><td>Buscar pedido próprio por <code>GET /orders/:id</code>.</td><td>HTTP 200 e pedido completo, incluindo itens, subtotal, desconto, total, moeda, pagamento e status.</td></tr>
+        <tr><td>ORD-03 <span class="priority p0">P0</span></td><td>Buscar/cancelar pedido inexistente ou pertencente a outro usuário.</td><td>HTTP 404 <code>order_not_found</code>; não revela a existência de pedido alheio nem altera estoque.</td></tr>
+        <tr><td>ORD-04 <span class="priority p0">P0</span></td><td>Cancelar pedido confirmado em <code>POST /orders/:id/cancel</code>.</td><td>Pedido passa a cancelled, recebe cancelledAt e as quantidades compradas retornam ao estoque uma única vez.</td></tr>
+        <tr><td>ORD-05 <span class="priority p1">P1</span></td><td>Cancelar novamente o mesmo pedido.</td><td>HTTP 409 <code>order_not_cancellable</code>; estoque não é incrementado novamente.</td></tr>
+        <tr><td>ORD-06 <span class="priority p1">P1</span></td><td>Consultar/cancelar pedidos sem token ou com token inválido.</td><td>HTTP 401 <code>unauthorized</code>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="criterios">
+    <h2>Critérios de entrada, saída e riscos</h2>
+    <h3>Entrada</h3>
+    <ul>
+      <li>API local em execução e health check 200.</li>
+      <li>Ambiente isolado; dados seed conhecidos; credenciais obtidas de configuração de teste, não de contas externas.</li>
+      <li>Projeto <code>checkout-api</code> apontando para <code>http://localhost:3000</code> ou <code>CHECKOUT_API_URL</code>.</li>
+      <li>Estratégia de serialização/isolation definida para evitar conflitos entre cenários.</li>
+    </ul>
+    <h3>Saída / aceite do fluxo</h3>
+    <ul>
+      <li>Todos os casos P0 aprovados; nenhuma falha de autorização, cálculo monetário, isolamento entre usuários ou efeito colateral em estoque/carrinho.</li>
+      <li>Casos negativos validam status, <code>error.code</code> e estado posterior; sem pedidos duplicados ou estoque negativo.</li>
+      <li>Casos P1 e P2 executados conforme o ciclo de release e documentados com evidência.</li>
+    </ul>
+    <h3>Riscos e pontos a decidir</h3>
+    <ul>
+      <li>Limite exato de R$ 500,00 e arredondamento não são exercitáveis com os valores seed atuais; criar fixture/dados de teste específicos.</li>
+      <li>Não há rota de validar/aplicar cupom no carrinho; confirmar se a regra de produto é aplicar somente no checkout.</li>
+      <li>Estoque e pedidos são em memória; este plano não comprova persistência, concorrência distribuída, gateway de pagamento ou comportamento após reinício.</li>
+      <li>O endpoint de reset é destrutivo para o estado atual do processo; não o execute contra ambiente compartilhado ou produção.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Relatório de planejamento gerado em 07/12/2026. A API respondeu ao health check durante a preparação; nenhum reset ou cenário de negócio foi executado.
+  </footer>
+</main>
+</body>
+</html>

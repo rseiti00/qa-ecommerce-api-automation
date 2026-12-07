@@ -25,6 +25,7 @@ export default defineConfig({
     {
       name: 'checkout-api',
       testDir: './tests/checkout-api',
+      fullyParallel: false,
       use: {
         baseURL: checkoutApiBaseUrl,
         extraHTTPHeaders: {

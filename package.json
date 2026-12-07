@@ -7,7 +7,7 @@
     "test:api": "npm run test:all",
     "test:all": "playwright test",
     "test:public": "playwright test --project=public-api",
-    "test:checkout": "playwright test --project=checkout-api --pass-with-no-tests",
+    "test:checkout": "playwright test --project=checkout-api --pass-with-no-tests --workers=1",
     "api:start": "tsx api/src/server.ts",
     "api:dev": "tsx watch api/src/server.ts",
     "typecheck": "tsc --noEmit"
