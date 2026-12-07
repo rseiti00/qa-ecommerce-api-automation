@@ -1,5 +1,15 @@
-# Checkout API (próxima fase)
+# Checkout API (Fase 3)
 
-Esta pasta receberá os testes do serviço local de checkout, com dados controlados, autenticação reutilizável e validação de efeitos colaterais.
+A API local já está implementada em [`api/`](../../api/README.md) e pode ser executada com:
 
-Na Fase 1, ela existe apenas para separar as suítes e já deixar o projeto `checkout-api` configurado no `playwright.config.ts`.
+```bash
+npm run api:start
+```
+
+Esta pasta receberá os testes do serviço local na Fase 3, incluindo:
+
+- fixtures de autenticação;
+- criação de usuários isolados por teste;
+- reset controlado de dados;
+- validação de contrato com schema;
+- cenários de carrinho, checkout, cupom, estoque e cancelamento.

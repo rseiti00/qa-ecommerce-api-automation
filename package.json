@@ -1,13 +1,15 @@
 {
   "name": "qa-ecommerce-api-automation",
   "version": "1.0.0",
-  "description": "Automação de testes de API REST com Playwright e TypeScript para fluxos de e-commerce (DummyJSON)",
+  "description": "Automação de testes de API REST com Playwright e TypeScript: suíte DummyJSON e serviço local de checkout",
   "scripts": {
     "test": "npm run test:all",
     "test:api": "npm run test:all",
     "test:all": "playwright test",
     "test:public": "playwright test --project=public-api",
     "test:checkout": "playwright test --project=checkout-api --pass-with-no-tests",
+    "api:start": "tsx api/src/server.ts",
+    "api:dev": "tsx watch api/src/server.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [
@@ -22,7 +24,12 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.49.0",
+    "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }
