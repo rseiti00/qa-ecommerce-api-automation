@@ -7,7 +7,7 @@ Projeto de automação de testes de API REST focado em fluxos críticos de e-com
 O repositório está organizado em duas frentes:
 
 - **`public-api`** — suíte implementada contra a API pública [DummyJSON](https://dummyjson.com);
-- **`checkout-api`** — serviço local de checkout com dados controlados, implementado na Fase 2 e que será alvo da suíte de testes na Fase 3.
+- **`checkout-api`** — suíte implementada contra o serviço local de checkout, com autenticação isolada, reset de dados e validação de contrato.
 
 ## APIs testadas
 
@@ -22,7 +22,13 @@ A documentação detalhada do serviço local está em [`api/README.md`](api/READ
 - **Catálogo de Produtos (`tests/public-api/products.spec.ts`):** listagem com validação de contrato/campos obrigatórios, busca por palavra-chave e tratamento de ID inexistente (`404`).
 - **Carrinho de Compras (`tests/public-api/carts.spec.ts`):** adição de itens com validação de totais e quantidades, consulta por usuário e validação de payload inválido (`400`).
 
-A pasta `tests/checkout-api/` já está preparada no `playwright.config.ts`, mas a suíte de testes do serviço local será implementada na Fase 3.
+### Serviço local de checkout
+
+- **Autenticação (`tests/checkout-api/auth.spec.ts`):** registro, login, `/auth/me`, logout com invalidação de token, credenciais inválidas, username duplicado e validações de payload.
+- **Catálogo (`tests/checkout-api/products.spec.ts`):** listagem, paginação, busca, filtro por categoria, contrato e erros de validação.
+- **Carrinho (`tests/checkout-api/cart.spec.ts`):** inclusão, acúmulo, atualização, remoção, limpeza, validação de estoque e isolamento entre usuários.
+- **Checkout (`tests/checkout-api/checkout.spec.ts`):** cupons, cálculo de desconto, baixa de estoque, revalidação de estoque, idempotência e validações de erro.
+- **Pedidos (`tests/checkout-api/orders.spec.ts`):** listagem, consulta por ID, isolamento entre usuários, cancelamento e devolução de estoque.
 
 ## Pré-requisitos
 
@@ -77,7 +83,9 @@ A pasta `tests/checkout-api/` já está preparada no `playwright.config.ts`, mas
 
    > Observação: o projeto lê `process.env` diretamente. Se quiser usar um arquivo `.env`, carregue as variáveis no seu shell (por exemplo, com `dotenv-cli`) ou exporte-as antes de rodar os testes. O `.env` já está no `.gitignore` e nunca deve ser versionado.
 
-4. (Opcional) Suba a API local de checkout em outro terminal:
+4. (Opcional) Suba a API local de checkout:
+
+   O Playwright inicia o serviço automaticamente quando `CHECKOUT_API_URL` aponta para `localhost` (ou `127.0.0.1`). Se preferir controlar o processo manualmente — por exemplo, para acompanhar os logs — rode em outro terminal:
 
    ```bash
    npm run api:start
@@ -93,6 +101,7 @@ A pasta `tests/checkout-api/` já está preparada no `playwright.config.ts`, mas
 
    ```bash
    npm run test:public
+   npm run test:checkout
    ```
 
    ou, para executar todos os projetos configurados:
@@ -115,7 +124,7 @@ A pasta `tests/checkout-api/` já está preparada no `playwright.config.ts`, mas
 | `npm run test:api`                                        | Alias para `test:all` (compatibilidade)                 |
 | `npm run test:all`                                        | Executa todos os projetos configurados                 |
 | `npm run test:public`                                     | Executa somente a suíte da API pública                  |
-| `npm run test:checkout`                                   | Executa somente a suíte do checkout (vazia nesta fase)  |
+| `npm run test:checkout`                                   | Executa a suíte do serviço local (sobe a API automaticamente) |
 | `npm run test:public -- tests/public-api/auth.spec.ts`    | Executa apenas o arquivo de autenticação                |
 | `npm run api:start`                                       | Sobe a API local de checkout                            |
 | `npm run api:dev`                                         | Sobe a API local em modo watch                          |
@@ -154,11 +163,20 @@ qa-ecommerce-api-automation/
 │   │   ├── products.spec.ts
 │   │   └── carts.spec.ts
 │   ├── checkout-api/
-│   │   └── README.md                # Estrutura reservada para a Fase 3
+│   │   ├── auth.spec.ts
+│   │   ├── products.spec.ts
+│   │   ├── cart.spec.ts
+│   │   ├── checkout.spec.ts
+│   │   ├── orders.spec.ts
+│   │   └── README.md                # Como a suíte do checkout funciona
 │   └── support/
-│       ├── fixtures.ts              # Fixture `publicApi`
-│       ├── public-api-client.ts     # Encapsula chamadas HTTP
-│       └── public-api.types.ts      # Tipos das respostas
+│       ├── fixtures.ts              # publicApi, checkoutApi, customer e reset
+│       ├── public-api-client.ts     # Encapsula chamadas da DummyJSON
+│       ├── public-api.types.ts      # Tipos das respostas da DummyJSON
+│       ├── checkout-api-client.ts   # Encapsula chamadas do serviço local
+│       ├── checkout-api.types.ts    # Tipos das respostas do checkout
+│       ├── checkout-api.schemas.ts  # Contratos em runtime com zod
+│       └── checkout-helpers.ts      # Helpers de carrinho, checkout e produto
 ├── .env.example
 ├── .gitignore
 ├── package.json
@@ -178,22 +196,38 @@ Os testes cobrem os fluxos de maior risco de um e-commerce:
 
 ### API local de checkout
 
-O serviço local permite testar cenários que a API pública não cobre de forma determinística:
+A suíte do serviço local cobre os cenários que a API pública não oferece de forma determinística:
 
-- autenticação com registro e isolamento entre usuários;
-- carrinho com validação de estoque;
-- checkout com cupom e cálculo de desconto;
-- baixa de estoque após a compra;
-- idempotência de checkout;
-- consulta e cancelamento de pedidos com devolução de estoque;
-- reset controlado de dados entre execuções.
+- autenticação com registro, login, logout e isolamento entre usuários;
+- carrinho com validação de estoque, atualização e remoção;
+- checkout com cupom, cálculo de desconto e revalidação de estoque;
+- baixa de estoque após a compra e devolução no cancelamento;
+- idempotência de checkout com `Idempotency-Key`;
+- consulta e cancelamento de pedidos, sem expor dados de outros usuários;
+- validação de contrato das respostas com [zod](https://zod.dev/).
+
+### Isolamento e determinismo
+
+Cada teste executa contra um estado previsível:
+
+- a fixture automática `resetCheckoutData` restaura o seed antes de cada teste;
+- `createCustomer` registra um usuário único e devolve um client já autenticado;
+- o projeto `checkout-api` roda com `workers: 1`, porque o serviço compartilha o mesmo estado em memória entre os testes;
+- o `webServer` do Playwright sobe o serviço local automaticamente quando necessário.
+
+Essa combinação evita dependência entre testes, dados residuais e falhas intermitentes — o que seria o principal risco em um serviço com estado global.
+
+### Validação de contrato
+
+Os schemas em `tests/support/checkout-api.schemas.ts` verificam, em runtime, tipos, campos obrigatórios e valores de enum. A validação é tolerante a campos extras, permitindo que a API evolua sem quebrar a suíte, mas falha quando um campo consumido pelo teste muda de formato ou desaparece.
 
 ### Organização em camadas
 
 - **Specs:** descrevem o comportamento esperado e concentram as asserções.
-- **Fixtures:** injetam clients nos testes, evitando repetição de setup.
+- **Fixtures:** injetam clients, criam usuários isolados e resetam o estado.
 - **Clients:** centralizam URLs, métodos HTTP e payloads.
-- **Types:** dão suporte ao TypeScript e documentam o formato esperado das respostas.
+- **Types e schemas:** documentam o contrato esperado e o validam em runtime.
+- **Helpers:** reduzem repetição em fluxos compostos, como montar carrinho e finalizar pedido.
 
 ## CI/CD
 
@@ -205,21 +239,22 @@ O workflow [`.github/workflows/api-tests.yml`](.github/workflows/api-tests.yml) 
 
 Ele instala as dependências com `npm ci`, roda `npm run typecheck`, executa `npm run test:all` e publica o `playwright-report/` como artifact ao final da execução.
 
-Nesta fase, o CI ainda executa apenas a suíte da API pública. A subida do serviço local no pipeline será feita na Fase 4.
+Como o Playwright sobe o serviço local automaticamente (via `webServer`), o pipeline executa as duas suítes — pública e checkout — sem passos extras.
 
 ## Roadmap
 
 - [x] **Fase 1:** separar as suítes em projetos Playwright, criar scripts por suíte e centralizar chamadas HTTP em um client.
 - [x] **Fase 2:** adicionar o serviço local de checkout com dados controlados.
-- [ ] **Fase 3:** criar fixtures de autenticação, massa de teste isolada e validação de contrato com schema.
-- [ ] **Fase 4:** subir o serviço no CI, ampliar o relatório e documentar as decisões de teste.
+- [x] **Fase 3:** criar fixtures de autenticação, massa de teste isolada e validação de contrato com schema.
+- [ ] **Fase 4:** ampliar o relatório, revisar o pipeline (cache e sharding) e documentar as decisões de teste.
 
 ## Limitações conhecidas
 
 - A [DummyJSON](https://dummyjson.com) é uma API pública de estudo: não controlamos a massa de dados nem garantias de SLA, portanto pequenas variações de comportamento podem ocorrer.
 - O serviço local usa dados em memória: reiniciar o processo restaura o seed e invalida tokens.
 - O endpoint `POST /__test__/reset` existe apenas para testes e deve ser protegido em qualquer ambiente compartilhado.
-- A validação de contrato em runtime (schema) será adicionada na Fase 3; nesta fase, os tipos TypeScript servem apenas para apoio em tempo de compilação.
+- A validação de contrato cobre os campos consumidos pelos testes e é tolerante a campos extras; mudanças de tipo ou remoção de campos obrigatórios quebram a suíte.
+- O projeto `checkout-api` roda com um único worker por compartilhar estado em memória. Isolamento por worker exigiria uma instância (ou banco) por processo.
 - As credenciais usadas são públicas e documentadas; nunca use credenciais reais neste repositório.
 
 ## Licença
