@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "description": "Automação de testes de API REST com Playwright e TypeScript para fluxos de e-commerce (DummyJSON)",
   "scripts": {
-    "test": "playwright test",
-    "test:api": "playwright test",
+    "test": "npm run test:all",
+    "test:api": "npm run test:all",
+    "test:all": "playwright test",
+    "test:public": "playwright test --project=public-api",
+    "test:checkout": "playwright test --project=checkout-api --pass-with-no-tests",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [
